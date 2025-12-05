@@ -1,0 +1,759 @@
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local Workspace = game:GetService("Workspace")
+
+-- Debug Game Info
+print("Player: " .. LocalPlayer.Name)
+print("Game Place ID: " .. game.PlaceId)
+
+-- Fallback UI (Manual Creation with Red & Black Theme)
+local function CreateFallbackUI()
+    print("Creating fallback UI manually with Red & Black theme...")
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "StansaCheatGUI"
+    ScreenGui.Parent = CoreGui
+    ScreenGui.IgnoreGuiInset = true
+
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Size = UDim2.new(0, 400, 0, 550)
+    MainFrame.Position = UDim2.new(0.5, -200, 0.5, -275)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20) -- Dark Black
+    MainFrame.BorderColor3 = Color3.fromRGB(200, 0, 0) -- Bright Red
+    MainFrame.BorderSizePixel = 2
+    MainFrame.Active = true
+    MainFrame.Draggable = true
+    MainFrame.Parent = ScreenGui
+
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1, 0, 0, 30)
+    Title.Position = UDim2.new(0, 0, 0, 0)
+    Title.BackgroundColor3 = Color3.fromRGB(50, 0, 0) -- Dark Red
+    Title.BorderColor3 = Color3.fromRGB(200, 0, 0)
+    Title.BorderSizePixel = 1
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.Text = "Stansa Cheat - The Bronx 3"
+    Title.Font = Enum.Font.SourceSansBold
+    Title.TextSize = 18
+    Title.Parent = MainFrame
+
+    local CloseButton = Instance.new("TextButton")
+    CloseButton.Size = UDim2.new(0, 20, 0, 20)
+    CloseButton.Position = UDim2.new(1, -25, 0, 5)
+    CloseButton.BackgroundColor3 = Color3.fromRGB(200, 0, 0) -- Bright Red
+    CloseButton.BorderColor3 = Color3.fromRGB(255, 255, 255)
+    CloseButton.BorderSizePixel = 1
+    CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    CloseButton.Text = "X"
+    CloseButton.Parent = MainFrame
+
+    return ScreenGui, MainFrame, CloseButton
+end
+
+-- Attempt to Load UI Library
+local Library
+local success, err = pcall(function()
+    Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/VelocitySolo/VLib/main/VLib.lua"))()
+end)
+
+local Window
+local FallbackUI = nil
+local MainFrame = nil
+local CloseButton = nil
+local UIVisible = true
+
+if success and Library then
+    print("UI Library loaded successfully!")
+    -- Customizing Library UI with Red & Black Theme (if library supports color customization)
+    Window = Library:CreateWindow("Stansa Cheat - The Bronx 3", Vector2.new(400, 550), Enum.KeyCode.RightControl)
+    -- Note: If Library supports theme customization, these would be applied here.
+    -- For now, assume library default with manual style hints in toggles/buttons.
+else
+    print("Failed to load UI library: " .. tostring(err))
+    print("Using fallback UI with Red & Black theme.")
+    local Gui, Frame, CloseBtn = CreateFallbackUI()
+    FallbackUI = Gui
+    MainFrame = Frame
+    CloseButton = CloseBtn
+    Window = {ScreenGui = Gui, CreateToggle = function() end, CreateButton = function() end, CreateSlider = function() end, Notify = function() end}
+end
+
+-- UI Toggle with RightControl
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.KeyCode == Enum.KeyCode.RightControl and not gameProcessed then
+        UIVisible = not UIVisible
+        print("UI Toggle: " .. (UIVisible and "Visible" or "Hidden"))
+        if Library and Window then
+            Window.ScreenGui.Enabled = UIVisible
+        elseif FallbackUI then
+            FallbackUI.Enabled = UIVisible
+        end
+    end
+end)
+
+-- Bronx 3 Specific Variables (Placeholders - Adjust after inspecting game)
+local CashRemote = ReplicatedStorage:FindFirstChild("CashRemote") or ReplicatedStorage:FindFirstChildOfClass("RemoteEvent")
+local InventoryRemote = ReplicatedStorage:FindFirstChild("InventoryRemote") or ReplicatedStorage:FindFirstChildOfClass("RemoteEvent")
+local MarketRemote = ReplicatedStorage:FindFirstChild("MarketRemote") or ReplicatedStorage:FindFirstChildOfClass("RemoteEvent")
+print("CashRemote: " .. (CashRemote and CashRemote.Name or "Not Found"))
+print("InventoryRemote: " .. (InventoryRemote and InventoryRemote.Name or "Not Found"))
+print("MarketRemote: " .. (MarketRemote and MarketRemote.Name or "Not Found"))
+
+-- Toggles for Features
+local WeaponDupeEnabled = false
+local MarketDupeEnabled = false
+local MaxCashEnabled = false
+local AutoFarmEnabled = false
+local ESPEnabled = false
+local TracersEnabled = false
+local AimbotEnabled = false
+local FOVCircleEnabled = false
+local NoClipEnabled = false
+local SpeedEnabled = false
+local MaxCash = 990000
+local FOVRadius = 100 -- Default FOV radius in pixels
+local AimbotActive = false -- Tracks right mouse hold state for Aimbot
+local BoostedSpeed = 32 -- Double the default Roblox walk speed of 16
+
+-- ESP, Tracers, FOV, Name, and Distance Storage
+local ESPHighlights = {}
+local TracerLines = {}
+local NameLabels = {}
+local DistanceLabels = {}
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Thickness = 2
+FOVCircle.Color = Color3.fromRGB(255, 0, 0) -- Red to match theme
+FOVCircle.NumSides = 32
+FOVCircle.Radius = FOVRadius
+FOVCircle.Visible = false
+
+-- Aimbot Right Mouse Click Handling
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 and not gameProcessed then
+        if AimbotEnabled then
+            AimbotActive = true
+            print("Aimbot activated (holding right click)")
+        end
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input, gameProcessed)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 and not gameProcessed then
+        AimbotActive = false
+        print("Aimbot deactivated (released right click)")
+    end
+end)
+
+-- Weapon Dupe Function
+local function WeaponDupe()
+    if WeaponDupeEnabled then
+        print("Attempting weapon dupe...")
+        local inventory = LocalPlayer:FindFirstChild("Inventory") or LocalPlayer.Backpack or LocalPlayer.Character
+        if not inventory then
+            print("Inventory not found.")
+            return
+        end
+        local weapons = {}
+        for _, item in pairs(inventory:GetChildren()) do
+            if item:IsA("Tool") then
+                table.insert(weapons, item)
+                print("Found weapon: " .. item.Name)
+            end
+        end
+        if #weapons > 0 and InventoryRemote then
+            for i = 1, 5 do
+                for _, weapon in pairs(weapons) do
+                    pcall(function()
+                        InventoryRemote:FireServer("DuplicateItem", weapon.Name, weapon)
+                        print("Duplicating: " .. weapon.Name)
+                    end)
+                end
+            end
+        else
+            print("No weapons found or remote not available.")
+        end
+    end
+end
+
+-- Market Dupe Function
+local function MarketDupe()
+    if MarketDupeEnabled then
+        print("Attempting market dupe...")
+        local marketItems = {"Gun", "Ammo"} -- Replace with actual items
+        if MarketRemote then
+            for _, item in pairs(marketItems) do
+                for i = 1, 5 do
+                    pcall(function()
+                        MarketRemote:FireServer("PostItem", item, 0)
+                        print("Posting duplicated item: " .. item)
+                    end)
+                end
+            end
+        else
+            print("Market remote not found.")
+        end
+    end
+end
+
+-- Max Cash Function
+local function SetMaxCash()
+    if MaxCashEnabled then
+        print("Setting cash to 990,000...")
+        if CashRemote then
+            pcall(function()
+                CashRemote:FireServer("SetCash", MaxCash)
+                CashRemote:FireServer("UpdateCash", MaxCash)
+                print("Cash update fired.")
+            end)
+        else
+            print("Cash remote not found.")
+        end
+    end
+end
+
+-- Auto Farm Function (Placeholder for Bronx 3 grinding)
+local function AutoFarm()
+    if AutoFarmEnabled then
+        print("Attempting auto farm...")
+        local farmEvent = ReplicatedStorage:FindFirstChild("FarmEvent") or ReplicatedStorage:FindFirstChildOfClass("RemoteEvent")
+        if farmEvent then
+            for i = 1, 10 do
+                pcall(function()
+                    farmEvent:FireServer("FarmAction")
+                    print("Farming action sent.")
+                end)
+            end
+        else
+            print("Farm event remote not found.")
+        end
+    end
+end
+
+-- Fast Travel Function (Placeholder Coordinates)
+local function FastTravel()
+    print("Attempting fast travel...")
+    local Character = LocalPlayer.Character
+    if Character and Character:FindFirstChild("HumanoidRootPart") then
+        Character.HumanoidRootPart.CFrame = CFrame.new(100, 5, 100) -- Replace with actual Bronx 3 location
+        print("Teleported to specified location.")
+    else
+        print("Character or HumanoidRootPart not found.")
+    end
+end
+
+-- ESP Function (Solid Red with Red Names Above and Green Distance Below)
+local function UpdateESP()
+    if ESPEnabled then
+        print("Updating ESP...")
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                local char = player.Character
+                local rootPart = char.HumanoidRootPart
+                
+                -- ESP Highlight
+                if not ESPHighlights[player] then
+                    local highlight = Instance.new("Highlight")
+                    highlight.Adornee = char
+                    highlight.FillColor = Color3.fromRGB(255, 0, 0) -- Solid Red
+                    highlight.OutlineColor = Color3.fromRGB(255, 0, 0)
+                    highlight.FillTransparency = 0.5
+                    highlight.OutlineTransparency = 0
+                    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                    highlight.Parent = CoreGui
+                    ESPHighlights[player] = highlight
+                    print("ESP enabled for " .. player.Name)
+                end
+                
+                -- Name Label (Red, Above)
+                if not NameLabels[player] then
+                    local billboard = Instance.new("BillboardGui")
+                    billboard.Adornee = rootPart
+                    billboard.Size = UDim2.new(0, 100, 0, 30)
+                    billboard.StudsOffset = Vector3.new(0, 3, 0) -- Position above
+                    billboard.AlwaysOnTop = true
+                    billboard.Parent = CoreGui
+                    
+                    local textLabel = Instance.new("TextLabel")
+                    textLabel.Size = UDim2.new(1, 0, 1, 0)
+                    textLabel.BackgroundTransparency = 1
+                    textLabel.TextColor3 = Color3.fromRGB(255, 0, 0) -- Red
+                    textLabel.Text = player.Name
+                    textLabel.Font = Enum.Font.SourceSansBold
+                    textLabel.TextSize = 18
+                    textLabel.TextStrokeTransparency = 0.5
+                    textLabel.Parent = billboard
+                    
+                    NameLabels[player] = billboard
+                    print("Name label added for " .. player.Name)
+                end
+                
+                -- Distance Label (Green, Below)
+                if not DistanceLabels[player] then
+                    local billboard = Instance.new("BillboardGui")
+                    billboard.Adornee = rootPart
+                    billboard.Size = UDim2.new(0, 100, 0, 30)
+                    billboard.StudsOffset = Vector3.new(0, -3, 0) -- Position below
+                    billboard.AlwaysOnTop = true
+                    billboard.Parent = CoreGui
+                    
+                    local textLabel = Instance.new("TextLabel")
+                    textLabel.Size = UDim2.new(1, 0, 1, 0)
+                    textLabel.BackgroundTransparency = 1
+                    textLabel.TextColor3 = Color3.fromRGB(0, 255, 0) -- Green
+                    textLabel.Text = "0 studs"
+                    textLabel.Font = Enum.Font.SourceSans
+                    textLabel.TextSize = 14
+                    textLabel.TextStrokeTransparency = 0.5
+                    textLabel.Parent = billboard
+                    
+                    DistanceLabels[player] = billboard
+                    print("Distance label added for " .. player.Name)
+                end
+                
+                -- Update Distance Text
+                local distanceBillboard = DistanceLabels[player]
+                if distanceBillboard and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                    local distance = (rootPart.Position - LocalPlayer.Character.HumanoidRootPart.Position).Magnitude
+                    distanceBillboard.TextLabel.Text = string.format("%.1f studs", distance)
+                end
+            end
+        end
+    else
+        for _, highlight in pairs(ESPHighlights) do
+            highlight:Destroy()
+        end
+        for _, label in pairs(NameLabels) do
+            label:Destroy()
+        end
+        for _, label in pairs(DistanceLabels) do
+            label:Destroy()
+        end
+        ESPHighlights = {}
+        NameLabels = {}
+        DistanceLabels = {}
+        print("ESP and labels disabled.")
+    end
+end
+
+-- Tracers Function (Red Lines from Top Center of Screen)
+local function UpdateTracers()
+    if TracersEnabled then
+        print("Updating Tracers...")
+        local camera = Workspace.CurrentCamera
+        local screenSize = camera.ViewportSize
+        local startPoint = Vector2.new(screenSize.X / 2, 0) -- Top center of screen
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                local rootPart = player.Character.HumanoidRootPart
+                local worldPos = rootPart.Position
+                local screenPos, onScreen = camera:WorldToViewportPoint(worldPos)
+                if onScreen then
+                    local endPoint = Vector2.new(screenPos.X, screenPos.Y)
+                    if not TracerLines[player] then
+                        local line = Drawing.new("Line")
+                        line.Thickness = 2
+                        line.Color = Color3.fromRGB(255, 0, 0) -- Red
+                        line.Transparency = 0.8
+                        TracerLines[player] = line
+                        print("Tracer enabled for " .. player.Name)
+                    end
+                    local tracer = TracerLines[player]
+                    tracer.From = startPoint
+                    tracer.To = endPoint
+                    tracer.Visible = true
+                elseif TracerLines[player] then
+                    TracerLines[player].Visible = false
+                end
+            end
+        end
+    else
+        for _, tracer in pairs(TracerLines) do
+            tracer.Visible = false
+            tracer:Remove()
+        end
+        TracerLines = {}
+        print("Tracers disabled.")
+    end
+end
+
+-- Aimbot Function (Activates on Right Click Hold, Locks to Head)
+local function UpdateAimbot()
+    if AimbotEnabled and AimbotActive then
+        local camera = Workspace.CurrentCamera
+        local mousePos = UserInputService:GetMouseLocation()
+        local closestPlayer = nil
+        local closestDist = math.huge
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+                local head = player.Character.Head
+                local worldPos = head.Position
+                local screenPos, onScreen = camera:WorldToViewportPoint(worldPos)
+                if onScreen then
+                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
+                    if dist <= FOVRadius and dist < closestDist then
+                        closestDist = dist
+                        closestPlayer = player
+                    end
+                end
+            end
+        end
+        if closestPlayer then
+            local targetPos = closestPlayer.Character.Head.Position
+            camera.CFrame = CFrame.new(camera.CFrame.Position, targetPos)
+            print("Aimbot locked to head of " .. closestPlayer.Name)
+        end
+    end
+end
+
+-- FOV Circle Update (Centered on Mouse, Independent Toggle)
+local function UpdateFOVCircle()
+    if FOVCircleEnabled then
+        local mousePos = UserInputService:GetMouseLocation()
+        FOVCircle.Position = mousePos
+        FOVCircle.Radius = FOVRadius
+        FOVCircle.Visible = true
+    else
+        FOVCircle.Visible = false
+    end
+end
+
+-- NoClip Function
+local function UpdateNoClip()
+    if NoClipEnabled then
+        local character = LocalPlayer.Character
+        if character then
+            for _, part in pairs(character:GetChildren()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+            print("NoClip enabled.")
+        end
+    else
+        local character = LocalPlayer.Character
+        if character then
+            for _, part in pairs(character:GetChildren()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = true
+                end
+            end
+            print("NoClip disabled.")
+        end
+    end
+end
+
+-- Speed Hack Function
+local function UpdateSpeed()
+    if SpeedEnabled then
+        local character = LocalPlayer.Character
+        if character and character:FindFirstChild("Humanoid") then
+            character.Humanoid.WalkSpeed = BoostedSpeed
+            print("Speed hack enabled. WalkSpeed set to " .. BoostedSpeed)
+        end
+    else
+        local character = LocalPlayer.Character
+        if character and character:FindFirstChild("Humanoid") then
+            character.Humanoid.WalkSpeed = 16 -- Default Roblox speed
+            print("Speed hack disabled. WalkSpeed reset to 16")
+        end
+    end
+end
+
+-- Custom Toggle/Button/Slider Creation for Fallback UI with Red & Black Theme
+local ToggleY = 40
+local function AddFallbackToggle(name, callback)
+    local ToggleFrame = Instance.new("Frame")
+    ToggleFrame.Size = UDim2.new(1, -20, 0, 30)
+    ToggleFrame.Position = UDim2.new(0, 10, 0, ToggleY)
+    ToggleFrame.BackgroundTransparency = 1
+    ToggleFrame.Parent = MainFrame
+
+    local ToggleLabel = Instance.new("TextLabel")
+    ToggleLabel.Size = UDim2.new(0.7, 0, 1, 0)
+    ToggleLabel.BackgroundTransparency = 1
+    ToggleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleLabel.Text = name .. ": OFF"
+    ToggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    ToggleLabel.Font = Enum.Font.SourceSans
+    ToggleLabel.TextSize = 16
+    ToggleLabel.Parent = ToggleFrame
+
+    local ToggleButton = Instance.new("TextButton")
+    ToggleButton.Size = UDim2.new(0.2, 0, 1, 0)
+    ToggleButton.Position = UDim2.new(0.8, 0, 0, 0)
+    ToggleButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50) -- Dark Gray for off state
+    ToggleButton.BorderColor3 = Color3.fromRGB(200, 0, 0) -- Red border
+    ToggleButton.BorderSizePixel = 1
+    ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleButton.Text = "Toggle"
+    ToggleButton.Font = Enum.Font.SourceSans
+    ToggleButton.TextSize = 14
+    ToggleButton.Parent = ToggleFrame
+
+    local state = false
+    ToggleButton.MouseButton1Click:Connect(function()
+        state = not state
+        ToggleLabel.Text = name .. ": " .. (state and "ON" or "OFF")
+        ToggleButton.BackgroundColor3 = state and Color3.fromRGB(200, 0, 0) or Color3.fromRGB(50, 50, 50)
+        callback(state)
+        print(name .. " toggled: " .. tostring(state))
+    end)
+
+    ToggleY = ToggleY + 40
+    return ToggleFrame
+end
+
+local function AddFallbackButton(name, callback)
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(1, -20, 0, 30)
+    Button.Position = UDim2.new(0, 10, 0, ToggleY)
+    Button.BackgroundColor3 = Color3.fromRGB(200, 0, 0) -- Bright Red
+    Button.BorderColor3 = Color3.fromRGB(255, 255, 255)
+    Button.BorderSizePixel = 1
+    Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Button.Text = name
+    Button.Font = Enum.Font.SourceSans
+    Button.TextSize = 16
+    Button.Parent = MainFrame
+
+    Button.MouseButton1Click:Connect(function()
+        callback()
+        print(name .. " clicked.")
+    end)
+
+    ToggleY = ToggleY + 40
+    return Button
+end
+
+local function AddFallbackSlider(name, min, max, default, callback)
+    local SliderFrame = Instance.new("Frame")
+    SliderFrame.Size = UDim2.new(1, -20, 0, 40)
+    SliderFrame.Position = UDim2.new(0, 10, 0, ToggleY)
+    SliderFrame.BackgroundTransparency = 1
+    SliderFrame.Parent = MainFrame
+
+    local SliderLabel = Instance.new("TextLabel")
+    SliderLabel.Size = UDim2.new(0.7, 0, 0.5, 0)
+    SliderLabel.BackgroundTransparency = 1
+    SliderLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    SliderLabel.Text = name .. ": " .. tostring(default)
+    SliderLabel.TextXAlignment = Enum.TextXAlignment.Left
+    SliderLabel.Font = Enum.Font.SourceSans
+    SliderLabel.TextSize = 16
+    SliderLabel.Parent = SliderFrame
+
+    local SliderBar = Instance.new("Frame")
+    SliderBar.Size = UDim2.new(1, 0, 0.3, 0)
+    SliderBar.Position = UDim2.new(0, 0, 0.6, 0)
+    SliderBar.BackgroundColor3 = Color3.fromRGB(40, 40, 40) -- Darker Gray
+    SliderBar.BorderColor3 = Color3.fromRGB(200, 0, 0) -- Red border
+    SliderBar.BorderSizePixel = 1
+    SliderBar.Parent = SliderFrame
+
+    local SliderFill = Instance.new("Frame")
+    SliderFill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    SliderFill.Position = UDim2.new(0, 0, 0, 0)
+    SliderFill.BackgroundColor3 = Color3.fromRGB(200, 0, 0) -- Red fill
+    SliderFill.BorderSizePixel = 0
+    SliderFill.Parent = SliderBar
+
+    local SliderButton = Instance.new("TextButton")
+    SliderButton.Size = UDim2.new(0.05, 0, 1, 0)
+    SliderButton.Position = UDim2.new((default - min) / (max - min) - 0.025, 0, 0, 0)
+    SliderButton.BackgroundColor3 = Color3.fromRGB(255, 50, 50) -- Lighter Red
+    SliderButton.BorderColor3 = Color3.fromRGB(255, 255, 255)
+    SliderButton.BorderSizePixel = 1
+    SliderButton.Text = ""
+    SliderButton.Parent = SliderBar
+
+    SliderButton.MouseButton1Down:Connect(function()
+        local moveConnection
+        moveConnection = RunService.RenderStepped:Connect(function()
+            if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+                local mouseX = UserInputService:GetMouseLocation().X
+                local barX = SliderBar.AbsolutePosition.X
+                local barWidth = SliderBar.AbsoluteSize.X
+                local relativeX = math.clamp((mouseX - barX) / barWidth, 0, 1)
+                local value = math.floor(min + relativeX * (max - min))
+                SliderFill.Size = UDim2.new(relativeX, 0, 1, 0)
+                SliderButton.Position = UDim2.new(relativeX - 0.025, 0, 0, 0)
+                SliderLabel.Text = name .. ": " .. tostring(value)
+                callback(value)
+            else
+                moveConnection:Disconnect()
+            end
+        end)
+    end)
+
+    ToggleY = ToggleY + 50
+    return SliderFrame
+end
+
+-- UI Setup with Toggle Buttons and Slider
+if Library then
+    local WeaponDupeToggle = Window:CreateToggle("Weapon Dupe", Vector2.new(10, 10), function(state)
+        WeaponDupeEnabled = state
+        print("Weapon Dupe toggle: " .. tostring(state))
+        if state then WeaponDupe() end
+    end)
+
+    local MarketDupeToggle = Window:CreateToggle("Market Dupe", Vector2.new(10, 50), function(state)
+        MarketDupeEnabled = state
+        print("Market Dupe toggle: " .. tostring(state))
+        if state then MarketDupe() end
+    end)
+
+    local MaxCashToggle = Window:CreateToggle("Max Cash (990,000)", Vector2.new(10, 90), function(state)
+        MaxCashEnabled = state
+        print("Max Cash toggle: " .. tostring(state))
+        if state then SetMaxCash() end
+    end)
+
+    local AutoFarmToggle = Window:CreateToggle("Auto Farm (Rep/Cash)", Vector2.new(10, 130), function(state)
+        AutoFarmEnabled = state
+        print("Auto Farm toggle: " .. tostring(state))
+        if state then AutoFarm() end
+    end)
+
+    local ESPToggle = Window:CreateToggle("Solid ESP (Red)", Vector2.new(10, 170), function(state)
+        ESPEnabled = state
+        print("ESP toggle: " .. tostring(state))
+        UpdateESP()
+    end)
+
+    local TracersToggle = Window:CreateToggle("Tracers (Red)", Vector2.new(10, 210), function(state)
+        TracersEnabled = state
+        print("Tracers toggle: " .. tostring(state))
+        UpdateTracers()
+    end)
+
+    local AimbotToggle = Window:CreateToggle("Aimbot (Hold Right Click)", Vector2.new(10, 250), function(state)
+        AimbotEnabled = state
+        print("Aimbot toggle: " .. tostring(state))
+    end)
+
+    local FOVCircleToggle = Window:CreateToggle("FOV Circle", Vector2.new(10, 290), function(state)
+        FOVCircleEnabled = state
+        print("FOV Circle toggle: " .. tostring(state))
+    end)
+
+    local FOVSlider = Window:CreateSlider("FOV Radius", Vector2.new(10, 330), 50, 300, 100, function(value)
+        FOVRadius = value
+        print("FOV Radius set to: " .. value)
+    end)
+
+    local NoClipToggle = Window:CreateToggle("NoClip", Vector2.new(10, 370), function(state)
+        NoClipEnabled = state
+        print("NoClip toggle: " .. tostring(state))
+        UpdateNoClip()
+    end)
+
+    local SpeedToggle = Window:CreateToggle("Speed Hack", Vector2.new(10, 410), function(state)
+        SpeedEnabled = state
+        print("Speed Hack toggle: " .. tostring(state))
+        UpdateSpeed()
+    end)
+
+    local FastTravelButton = Window:CreateButton("Fast Travel - Hood", Vector2.new(10, 450), function()
+        FastTravel()
+    end)
+
+    Window:Notify("Stansa Cheat Loaded!", "Press RightControl to toggle UI", 5)
+else
+    print("Setting up fallback UI toggles, buttons, and sliders with Red & Black theme...")
+    AddFallbackToggle("Weapon Dupe", function(state)
+        WeaponDupeEnabled = state
+        if state then WeaponDupe() end
+    end)
+    AddFallbackToggle("Market Dupe", function(state)
+        MarketDupeEnabled = state
+        if state then MarketDupe() end
+    end)
+    AddFallbackToggle("Max Cash (990,000)", function(state)
+        MaxCashEnabled = state
+        if state then SetMaxCash() end
+    end)
+    AddFallbackToggle("Auto Farm (Rep/Cash)", function(state)
+        AutoFarmEnabled = state
+        if state then AutoFarm() end
+    end)
+    AddFallbackToggle("Solid ESP (Red)", function(state)
+        ESPEnabled = state
+        UpdateESP()
+    end)
+    AddFallbackToggle("Tracers (Red)", function(state)
+        TracersEnabled = state
+        UpdateTracers()
+    end)
+    AddFallbackToggle("Aimbot (Hold Right Click)", function(state)
+        AimbotEnabled = state
+    end)
+    AddFallbackToggle("FOV Circle", function(state)
+        FOVCircleEnabled = state
+    end)
+    AddFallbackSlider("FOV Radius", 50, 300, 100, function(value)
+        FOVRadius = value
+        print("FOV Radius set to: " .. value)
+    end)
+    AddFallbackToggle("NoClip", function(state)
+        NoClipEnabled = state
+        UpdateNoClip()
+    end)
+    AddFallbackToggle("Speed Hack", function(state)
+        SpeedEnabled = state
+        UpdateSpeed()
+    end)
+    AddFallbackButton("Fast Travel - Hood", FastTravel)
+
+    if CloseButton then
+        CloseButton.MouseButton1Click:Connect(function()
+            UIVisible = false
+            FallbackUI.Enabled = false
+            print("UI closed via button.")
+        end)
+    end
+end
+
+-- Loop for Continuous Features
+RunService.Heartbeat:Connect(function()
+    if WeaponDupeEnabled then WeaponDupe() end
+    if MarketDupeEnabled then MarketDupe() end
+    if AutoFarmEnabled then AutoFarm() end
+    if ESPEnabled then UpdateESP() end
+    if TracersEnabled then UpdateTracers() end
+    if AimbotEnabled and AimbotActive then 
+        UpdateAimbot()
+    end
+    if FOVCircleEnabled then 
+        UpdateFOVCircle()
+    end
+    if NoClipEnabled then UpdateNoClip() end
+    if SpeedEnabled then UpdateSpeed() end
+end)
+
+-- Clean up ESP, Tracers, Names, and Distances on Player Leave
+Players.PlayerRemoving:Connect(function(player)
+    if ESPHighlights[player] then
+        ESPHighlights[player]:Destroy()
+        ESPHighlights[player] = nil
+    end
+    if TracerLines[player] then
+        TracerLines[player]:Remove()
+        TracerLines[player] = nil
+    end
+    if NameLabels[player] then
+        NameLabels[player]:Destroy()
+        NameLabels[player] = nil
+    end
+    if DistanceLabels[player] then
+        DistanceLabels[player]:Destroy()
+        DistanceLabels[player] = nil
+    end
+end)
+
+print("Stansa Cheat Script fully loaded. Use RightControl to toggle UI.")
